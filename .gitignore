@@ -1,0 +1,17 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# Local build/output
+.dist/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WIFI Attack Prevention</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Oxanium:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="ambient-bg"></div>
+
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand-block">
+                <p class="overline">Wireless Security Operations Center</p>
+                <h1>WIFI Attack Prevention</h1>
+                <p class="subtitle">Passive Threat Radar for Evil Twin, Rogue AP, Open WiFi, and Captive Portal Mimics</p>
+            </div>
+            <div class="scan-chip">
+                <span class="scan-dot"></span>
+                <div>
+                    <p id="scan-state">Live Scan Active</p>
+                    <small id="updated-at">Syncing telemetry...</small>
+                </div>
+            </div>
+        </header>
+
+        <section class="kpi-grid">
+            <article class="kpi-card">
+                <p>Total Networks</p>
+                <h3 id="kpi-total">0</h3>
+            </article>
+            <article class="kpi-card danger">
+                <p>Dangerous</p>
+                <h3 id="kpi-danger">0</h3>
+            </article>
+            <article class="kpi-card suspicious">
+                <p>Suspicious</p>
+                <h3 id="kpi-suspicious">0</h3>
+            </article>
+            <article class="kpi-card trust">
+                <p>Average Trust</p>
+                <h3 id="kpi-trust">0%</h3>
+            </article>
+            <article class="kpi-card scan">
+                <p>Total Scans</p>
+                <h3 id="kpi-scans">0</h3>
+            </article>
+        </section>
+
+        <main class="layout-grid">
+            <section class="panel radar-panel">
+                <div class="panel-head">
+                    <h2>Threat Radar</h2>
+                    <div class="filter-row">
+                        <input id="network-search" type="text" placeholder="Search SSID or BSSID...">
+                        <select id="verdict-filter">
+                            <option value="all">All Verdicts</option>
+                            <option value="safe">Safe</option>
+                            <option value="suspicious">Suspicious</option>
+                            <option value="dangerous">Dangerous</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="network-list" class="network-list"></div>
+            </section>
+
+            <aside class="side-stack">
+                <section class="panel connected-panel">
+                    <h2>Connected WiFi Intelligence</h2>
+                    <div id="connected-empty" class="empty-state">No active WiFi connection detected.</div>
+                    <div id="connected-content" class="connected-content hidden">
+                        <div class="connected-header">
+                            <div>
+                                <p id="connected-ssid" class="connected-ssid">-</p>
+                                <p id="connected-bssid" class="connected-bssid">-</p>
+                            </div>
+                            <span id="connected-verdict" class="verdict-pill">SAFE</span>
+                        </div>
+
+                        <div class="trust-meter-wrap">
+                            <div class="trust-track">
+                                <div id="trust-fill" class="trust-fill"></div>
+                            </div>
+                            <p>Trust Score <strong id="connected-trust">0%</strong></p>
+                        </div>
+
+                        <div class="connected-grid">
+                            <div><span>Signal</span><strong id="conn-signal">-</strong></div>
+                            <div><span>Radio</span><strong id="conn-radio">-</strong></div>
+                            <div><span>Channel</span><strong id="conn-channel">-</strong></div>
+                            <div><span>Auth</span><strong id="conn-auth">-</strong></div>
+                            <div><span>Cipher</span><strong id="conn-cipher">-</strong></div>
+                            <div><span>TX/RX</span><strong id="conn-rates">-</strong></div>
+                            <div><span>Mode</span><strong id="conn-mode">-</strong></div>
+                            <div><span>Profile</span><strong id="conn-profile">-</strong></div>
+                            <div><span>Latency</span><strong id="conn-latency">-</strong></div>
+                            <div><span>Jitter</span><strong id="conn-jitter">-</strong></div>
+                            <div><span>Loss</span><strong id="conn-loss">-</strong></div>
+                            <div><span>ARP Guard</span><strong id="conn-arp">-</strong></div>
+                            <div><span>DNS Guard</span><strong id="conn-dns">-</strong></div>
+                            <div><span>Portal Watch</span><strong id="conn-portal">-</strong></div>
+                        </div>
+
+                        <div class="sub-panel">
+                            <h3>Risk Reasons</h3>
+                            <ul id="connected-reasons" class="bullet-list"></ul>
+                        </div>
+
+                        <div class="sub-panel">
+                            <h3>Recommended Actions</h3>
+                            <ul id="connected-actions" class="bullet-list"></ul>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="panel monitor-panel">
+                    <h2>Live Monitor Stream</h2>
+                    <div id="monitor-feed" class="monitor-feed"></div>
+                </section>
+
+                <section class="panel protocol-panel">
+                    <h2>Protocol Breakdown</h2>
+                    <div id="protocol-list" class="protocol-list"></div>
+                </section>
+
+                <section class="panel logs-panel">
+                    <h2>Security Event Log</h2>
+                    <div id="log-list" class="log-list"></div>
+                </section>
+            </aside>
+        </main>
+
+        <footer class="credits-footer">
+            <p class="credits-title">Team Credits</p>
+            <div class="credits-grid">
+                <div class="credit-item">
+                    <span class="credit-id">1RUA24CSE7008</span>
+                    <span class="credit-name">Jagadeesh S</span>
+                </div>
+                <div class="credit-item">
+                    <span class="credit-id">1RVU23CSE542</span>
+                    <span class="credit-name">Vishruth D</span>
+                </div>
+                <div class="credit-item">
+                    <span class="credit-id">1RVU23CSE357</span>
+                    <span class="credit-name">Priyangshu Bagchi</span>
+                </div>
+                <div class="credit-item">
+                    <span class="credit-id">1RUA24CSE7007</span>
+                    <span class="credit-name">Gandavaram Prudhvi Sai</span>
+                </div>
+            </div>
+            <p class="faculty-guidance">Under the guidance of <strong>Prof. Lokesh</strong></p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
