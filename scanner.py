@@ -14,7 +14,9 @@ init(autoreset=True)
 
 
 class WiFiScanner:
+    # Main scanner service: collects AP data, scores risk, and publishes dashboard payloads.
     def __init__(self) -> None:
+        # Shared runtime state used by API endpoints.
         self.networks: Dict[str, Dict[str, Any]] = {}
         self.logs: List[Dict[str, str]] = []
         self.is_scanning = False
@@ -22,6 +24,7 @@ class WiFiScanner:
         self.lock = threading.RLock()
         self.risk_engine = RiskAssessmentEngine()
 
+        # Metrics and smoothing buffers for better operator experience.
         self.total_scans = 0
         self.started_at = datetime.now()
         self.connected_signal_history: Deque[int] = deque(maxlen=12)
@@ -30,6 +33,7 @@ class WiFiScanner:
         self.visibility_grace_seconds = 18
 
     def start(self) -> None:
+        # Start a single background scanning thread.
         if not self.is_scanning:
             self.is_scanning = True
             self.scan_thread = threading.Thread(target=self._scan_loop, daemon=True)
@@ -37,11 +41,13 @@ class WiFiScanner:
             self._add_log("WIFI Attack Prevention scanner started.", "INFO")
 
     def stop(self) -> None:
+        # Gracefully stop scanner thread during shutdown.
         self.is_scanning = False
         if self.scan_thread and self.scan_thread.is_alive():
             self.scan_thread.join(timeout=2)
 
     def get_data(self) -> Dict[str, Any]:
+        # Return a sorted snapshot for API clients.
         with self.lock:
             networks = sorted(
                 self.networks.values(),
@@ -61,6 +67,7 @@ class WiFiScanner:
         }
 
     def get_dashboard_payload(self) -> Dict[str, Any]:
+        # Merge passive scan + connected-interface telemetry into one payload.
         data = self.get_data()
         connected = self.get_connected_info()
         return {
@@ -72,6 +79,7 @@ class WiFiScanner:
         }
 
     def _add_log(self, message: str, level: str = "INFO") -> None:
+        # Persist bounded logs and mirror them in colored console output.
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         log_entry = {"timestamp": timestamp, "message": message, "level": level}
 
@@ -88,16 +96,19 @@ class WiFiScanner:
             print(f"{Fore.CYAN}[{timestamp}] [INFO] {message}{Style.RESET_ALL}")
 
     def _scan_loop(self) -> None:
+        # Continuous passive scan loop.
         while self.is_scanning:
             self._scan_windows()
             time.sleep(4)
 
     def _run_netsh_command(self, command: List[str]) -> str:
+        # Execute native Windows WLAN command and decode output safely.
         creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         return subprocess.check_output(command, creationflags=creation_flags).decode("utf-8", errors="ignore")
 
     def _scan_windows(self) -> None:
         try:
+            # Capture one scan snapshot from Windows WLAN APIs.
             scan_time = datetime.now()
             output = self._run_netsh_command(["netsh", "wlan", "show", "networks", "mode=bssid"])
             parsed_networks = self._parse_windows_output(output)
@@ -106,6 +117,7 @@ class WiFiScanner:
                 previous_networks = dict(self.networks)
                 merged_networks: Dict[str, Dict[str, Any]] = {}
 
+                # Live APs observed in this scan.
                 for net_id, network in parsed_networks.items():
                     network["stale"] = False
                     network["age_seconds"] = 0
@@ -113,6 +125,7 @@ class WiFiScanner:
                     self.last_observed[net_id] = scan_time
                     merged_networks[net_id] = network
 
+                # Briefly retain last-seen APs to smooth netsh scan jitter.
                 for net_id, previous in previous_networks.items():
                     if net_id in merged_networks:
                         continue
@@ -131,6 +144,7 @@ class WiFiScanner:
                     else:
                         self.last_observed.pop(net_id, None)
 
+                # Publish merged view and increment scan counter.
                 self.networks = merged_networks
                 self.total_scans += 1
 
@@ -139,6 +153,7 @@ class WiFiScanner:
             self._add_log(f"Scan error: {exc}", "WARNING")
 
     def _parse_windows_output(self, output: str) -> Dict[str, Dict[str, Any]]:
+        # Parse netsh text output into structured AP entries.
         lines = output.splitlines()
         parsed_networks: Dict[str, Dict[str, Any]] = {}
 
@@ -152,6 +167,7 @@ class WiFiScanner:
             if not line:
                 continue
 
+            # New SSID block starts here.
             if line.startswith("SSID ") and "BSSID" not in line:
                 current_ssid = self._value_after_colon(line) or "<Hidden>"
                 current_auth = "Unknown"
@@ -173,6 +189,7 @@ class WiFiScanner:
                     current_network = None
                     continue
 
+                # Create one AP entry per BSSID.
                 net_id = f"{current_ssid}_{bssid}"
                 current_network = {
                     "id": net_id,
@@ -206,6 +223,7 @@ class WiFiScanner:
             elif line.startswith("Basic rates"):
                 current_network["rates"] = self._value_after_colon(line) or "-"
 
+        # Group APs by SSID for peer-based risk checks.
         ssid_groups: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
         for network in parsed_networks.values():
             # Hidden SSIDs are intentionally unnamed, so grouping all of them together
@@ -213,6 +231,7 @@ class WiFiScanner:
             group_key = network["ssid"] if network["ssid"] != "<Hidden>" else network["id"]
             ssid_groups[group_key].append(network)
 
+        # Apply risk engine and attach timestamp for each AP.
         for network in parsed_networks.values():
             group_key = network["ssid"] if network["ssid"] != "<Hidden>" else network["id"]
             peers = ssid_groups.get(group_key, [])
@@ -230,6 +249,7 @@ class WiFiScanner:
         previous_networks: Dict[str, Dict[str, Any]],
         current_networks: Dict[str, Dict[str, Any]],
     ) -> None:
+        # Emit warnings only when severity meaningfully changes.
         for net_id, current in current_networks.items():
             previous = previous_networks.get(net_id)
             current_risk = int(current.get("risk_score", 0))
@@ -249,6 +269,7 @@ class WiFiScanner:
                     level,
                 )
 
+        # Inform operator when a high-risk AP leaves visibility.
         for net_id, previous in previous_networks.items():
             if net_id not in current_networks and int(previous.get("risk_score", 0)) >= 60:
                 self._add_log(
@@ -257,6 +278,7 @@ class WiFiScanner:
                 )
 
     def _build_summary(self, networks: List[Dict[str, Any]]) -> Dict[str, Any]:
+        # Build compact dashboard metrics from current AP snapshot.
         total_networks = len(networks)
         live_networks = sum(1 for net in networks if not net.get("stale"))
         retained_networks = max(total_networks - live_networks, 0)
@@ -309,6 +331,7 @@ class WiFiScanner:
         }
 
     def get_connected_info(self) -> Dict[str, Any]:
+        # Read active interface details and enrich with risk context.
         try:
             output = self._run_netsh_command(["netsh", "wlan", "show", "interfaces"])
         except Exception as exc:
@@ -336,6 +359,7 @@ class WiFiScanner:
             )
             return info
 
+        # Join connected network against passive scan list for risk mapping.
         with self.lock:
             networks = list(self.networks.values())
 
@@ -365,6 +389,7 @@ class WiFiScanner:
         return info
 
     def _parse_connected_output(self, output: str) -> Dict[str, Any]:
+        # Parse netsh interface output into normalized key/value fields.
         info: Dict[str, Any] = {
             "connected": False,
             "adapter_name": "Unknown",
@@ -421,6 +446,7 @@ class WiFiScanner:
         connected_info: Dict[str, Any],
         networks: List[Dict[str, Any]],
     ) -> Optional[Dict[str, Any]]:
+        # Prefer exact BSSID match, then fallback to strongest SSID match.
         connected_bssid = str(connected_info.get("bssid", "")).strip().lower()
         connected_ssid = str(connected_info.get("ssid", "")).strip()
 
@@ -437,6 +463,7 @@ class WiFiScanner:
         return None
 
     def _enrich_connected_telemetry(self, info: Dict[str, Any]) -> None:
+            # Produce synthetic real-time metrics for operator-friendly live monitoring.
         signal_percent = self._extract_percent(str(info.get("signal", "0%")))
 
         with self.lock:
@@ -469,6 +496,7 @@ class WiFiScanner:
             monitor_lines.append("Warning: abrupt signal drop (possible deauth/noise event)")
             now = datetime.now()
             with self.lock:
+                # Rate-limit repetitive alert logs for noisy links.
                 should_log = (
                     self.last_signal_alert_at is None
                     or (now - self.last_signal_alert_at).total_seconds() > 30
@@ -500,6 +528,7 @@ class WiFiScanner:
         info["scanner_uptime"] = self._format_uptime()
 
     def _format_uptime(self) -> str:
+        # Return HH:MM:SS scanner uptime for dashboard headers.
         elapsed = datetime.now() - self.started_at
         total_seconds = int(elapsed.total_seconds())
         hours, remainder = divmod(total_seconds, 3600)
@@ -508,10 +537,12 @@ class WiFiScanner:
 
     @staticmethod
     def _value_after_colon(line: str) -> str:
+        # Helper for netsh lines in the form "Key : Value".
         return line.split(":", 1)[1].strip() if ":" in line else ""
 
     @staticmethod
     def _extract_percent(value: str) -> int:
+        # Convert strings like "78%" into bounded integer percent.
         cleaned = value.replace("%", "").strip()
         if not cleaned.isdigit():
             return 0

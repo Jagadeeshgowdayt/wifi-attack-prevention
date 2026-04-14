@@ -1,4 +1,5 @@
-﻿const state = {
+﻿// Global dashboard state updated from the unified /api/dashboard endpoint.
+const state = {
     networks: [],
     logs: [],
     summary: {},
@@ -7,6 +8,7 @@
     filter: 'all',
 };
 
+// Fallback stream lines used when monitor feed is short.
 const monitorNoise = [
     'Beacon fingerprint cache refreshed',
     'Deauth anomaly detector synced',
@@ -15,6 +17,7 @@ const monitorNoise = [
     'Channel sweep completed with no jammer spikes',
 ];
 
+// Cache frequently-used DOM references once.
 const els = {
     scanState: document.getElementById('scan-state'),
     updatedAt: document.getElementById('updated-at'),
@@ -54,6 +57,7 @@ const els = {
     logList: document.getElementById('log-list'),
 };
 
+// Basic HTML escaping for safe text rendering inside template strings.
 function escapeHtml(value) {
     return String(value || '')
         .replaceAll('&', '&amp;')
@@ -63,6 +67,7 @@ function escapeHtml(value) {
         .replaceAll("'", '&#039;');
 }
 
+    // Map verdict text to a CSS class token.
 function verdictClass(verdict) {
     const normalized = String(verdict || '').toLowerCase();
     if (normalized === 'dangerous') {
@@ -74,6 +79,7 @@ function verdictClass(verdict) {
     return 'safe';
 }
 
+// Render a reusable empty-state placeholder in a panel.
 function setPlaceholder(container, text) {
     if (!container) {
         return;
@@ -81,6 +87,7 @@ function setPlaceholder(container, text) {
     container.innerHTML = `<div class="placeholder">${escapeHtml(text)}</div>`;
 }
 
+// Render list-style sections with a fallback line if no values are present.
 function renderBulletList(container, values, fallback) {
     if (!container) {
         return;
@@ -95,6 +102,7 @@ function renderBulletList(container, values, fallback) {
     container.innerHTML = list.map((item) => `<li>${escapeHtml(item)}</li>`).join('');
 }
 
+// Paint top KPI counters and scanner status line.
 function renderKpis() {
     const summary = state.summary || {};
     const connected = state.connected || {};
@@ -112,6 +120,7 @@ function renderKpis() {
     }
 }
 
+// Render AP cards with search/filter support and retained-network markers.
 function renderNetworks() {
     const container = els.networkList;
     if (!container) {
@@ -196,6 +205,7 @@ function renderNetworks() {
         .join('');
 }
 
+    // Render connected WiFi details and active trust meter.
 function renderConnected() {
     const connected = state.connected || {};
 
@@ -241,6 +251,7 @@ function renderConnected() {
     renderBulletList(els.connectedActions, connected.recommendations, 'Continue live monitoring');
 }
 
+// Render short real-time monitor stream lines.
 function renderMonitor() {
     const container = els.monitorFeed;
     if (!container) {
@@ -272,6 +283,7 @@ function renderMonitor() {
         .join('');
 }
 
+    // Render protocol distribution bars from summary metrics.
 function renderProtocols() {
     const container = els.protocolList;
     if (!container) {
@@ -304,6 +316,7 @@ function renderProtocols() {
         .join('');
 }
 
+    // Render security event log with severity styling.
 function renderLogs() {
     const container = els.logList;
     if (!container) {
@@ -330,6 +343,7 @@ function renderLogs() {
         .join('');
 }
 
+    // Render the full dashboard for a single payload refresh.
 function renderAll(updatedAt) {
     if (els.updatedAt) {
         els.updatedAt.textContent = `Telemetry updated at ${updatedAt || '--:--:--'}`;
@@ -342,6 +356,7 @@ function renderAll(updatedAt) {
     renderLogs();
 }
 
+// Fetch fresh dashboard data and update UI state.
 async function refreshDashboard() {
     try {
         const response = await fetch(`/api/dashboard?ts=${Date.now()}`);
@@ -367,6 +382,7 @@ async function refreshDashboard() {
     }
 }
 
+// Live filter handlers for AP list controls.
 if (els.networkSearch) {
     els.networkSearch.addEventListener('input', (event) => {
         state.search = event.target.value || '';
@@ -374,6 +390,7 @@ if (els.networkSearch) {
     });
 }
 
+// Live verdict filter selection handler.
 if (els.verdictFilter) {
     els.verdictFilter.addEventListener('change', (event) => {
         state.filter = event.target.value || 'all';
@@ -381,5 +398,6 @@ if (els.verdictFilter) {
     });
 }
 
+// Auto-refresh dashboard data on a fixed polling interval.
 setInterval(refreshDashboard, 3000);
 refreshDashboard();

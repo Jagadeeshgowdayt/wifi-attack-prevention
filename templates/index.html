@@ -8,9 +8,11 @@
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Oxanium:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
+    <!-- Ambient visual grid/background layer. -->
     <div class="ambient-bg"></div>
 
     <div class="app-shell">
+        <!-- Header: product branding and live scan status. -->
         <header class="topbar">
             <div class="brand-block">
                 <p class="overline">Wireless Security Operations Center</p>
@@ -26,6 +28,7 @@
             </div>
         </header>
 
+        <!-- Quick KPIs for current scan state. -->
         <section class="kpi-grid">
             <article class="kpi-card">
                 <p>Total Networks</p>
@@ -50,6 +53,7 @@
         </section>
 
         <main class="layout-grid">
+            <!-- Left column: searchable/filterable network threat cards. -->
             <section class="panel radar-panel">
                 <div class="panel-head">
                     <h2>Threat Radar</h2>
@@ -66,6 +70,7 @@
                 <div id="network-list" class="network-list"></div>
             </section>
 
+            <!-- Right column: connected network intel + logs and analytics. -->
             <aside class="side-stack">
                 <section class="panel connected-panel">
                     <h2>Connected WiFi Intelligence</h2>
@@ -132,6 +137,7 @@
             </aside>
         </main>
 
+        <!-- Footer credits for team members and faculty guidance. -->
         <footer class="credits-footer">
             <p class="credits-title">Team Credits</p>
             <div class="credits-grid">
@@ -156,6 +162,7 @@
         </footer>
     </div>
 
+    <!-- Dashboard client script (polling + rendering). -->
     <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>

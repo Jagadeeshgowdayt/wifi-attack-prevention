@@ -1,3 +1,4 @@
+/* Theme variables for the cybersecurity dashboard look and feel. */
 :root {
     --bg: #060b12;
     --bg-soft: #0a121d;
@@ -13,6 +14,7 @@
     --font-mono: "JetBrains Mono", monospace;
 }
 
+/* Global reset and base body styling. */
 * {
     margin: 0;
     padding: 0;
@@ -29,6 +31,7 @@ body {
         linear-gradient(160deg, #060b12 0%, #050913 55%, #0a1422 100%);
 }
 
+    /* Grid texture overlay used as subtle ambient background. */
 .ambient-bg {
     position: fixed;
     inset: 0;
@@ -40,12 +43,14 @@ body {
     mask-image: radial-gradient(circle at center, black 45%, transparent 100%);
 }
 
+/* Main app width and page spacing container. */
 .app-shell {
     width: min(1600px, 96vw);
     margin: 0 auto;
     padding: 22px 0 32px;
 }
 
+/* Top brand + scanner status header row. */
 .topbar {
     display: flex;
     justify-content: space-between;
@@ -118,6 +123,7 @@ h1 {
     font-size: 0.8rem;
 }
 
+/* KPI cards for quick metrics at the top. */
 .kpi-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -149,6 +155,7 @@ h1 {
 .kpi-card.trust h3 { color: var(--accent); }
 .kpi-card.scan h3 { color: #8bc7ff; }
 
+/* Main two-column layout: threat radar + side intelligence stack. */
 .layout-grid {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(360px, 1fr);
@@ -156,6 +163,7 @@ h1 {
     align-items: start;
 }
 
+/* Shared panel shell used by all dashboard sections. */
 .panel {
     border: 1px solid var(--panel-border);
     border-radius: 16px;
@@ -180,6 +188,7 @@ h1 {
     margin-bottom: 12px;
 }
 
+/* Network search/filter controls. */
 .filter-row {
     display: flex;
     gap: 8px;
@@ -206,6 +215,7 @@ h1 {
     outline: 1px solid var(--accent);
 }
 
+/* Network card grid and verdict styling. */
 .network-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -339,6 +349,7 @@ h1 {
     color: var(--text-muted);
 }
 
+/* Right-side stacked panels and connected details. */
 .side-stack {
     display: grid;
     gap: 12px;
@@ -457,6 +468,7 @@ h1 {
     margin-bottom: 6px;
 }
 
+/* Live monitor stream lines and animation. */
 .monitor-feed {
     display: grid;
     gap: 6px;
@@ -485,6 +497,7 @@ h1 {
     }
 }
 
+/* Protocol distribution bars. */
 .protocol-list {
     display: grid;
     gap: 8px;
@@ -510,6 +523,7 @@ h1 {
     background: linear-gradient(90deg, #1b8ce0, #00d9f5);
 }
 
+/* Security event log cards. */
 .log-list {
     max-height: 280px;
     overflow: auto;
@@ -533,6 +547,7 @@ h1 {
     color: var(--text-main);
 }
 
+/* Reusable placeholder style for empty states. */
 .placeholder {
     border: 1px dashed rgba(129, 159, 189, 0.4);
     border-radius: 10px;
@@ -542,6 +557,7 @@ h1 {
     font-size: 0.82rem;
 }
 
+/* Footer credits block with faculty highlight. */
 .credits-footer {
     margin-top: 16px;
     border: 1px solid var(--panel-border);
@@ -594,6 +610,7 @@ h1 {
     text-shadow: 0 0 8px rgba(255, 224, 119, 0.28);
 }
 
+/* Responsive adjustments for tablet and mobile layouts. */
 @media (max-width: 1340px) {
     .kpi-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
